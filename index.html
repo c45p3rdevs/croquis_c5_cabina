@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#004b8d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Inventario CPUs C5i | SeguriTech</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Evitar rebote de scroll en móviles y mejorar respuesta táctil */
+        html, body {
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .node-btn {
+            transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            transform: translate(-50%, -50%);
+            touch-action: manipulation;
+        }
+        .node-btn:active, .node-btn:hover {
+            transform: translate(-50%, -50%) scale(1.3);
+            z-index: 40;
+            box-shadow: 0 0 14px rgba(0, 0, 0, 0.4);
+        }
+        .map-grid {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Contenedor con scroll suave en táctil */
+        .map-viewport {
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pan-y pinch-zoom;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans h-[100dvh] flex flex-col overflow-hidden">
+
+    <!-- ENCABEZADO RESPONSIVO CON LOGO -->
+    <header class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 flex items-center justify-between shadow-sm z-30 shrink-0">
+        <div class="flex items-center gap-3 sm:gap-5">
+            <!-- Logo SeguriTech -->
+            <div class="flex items-center select-none shrink-0">
+                <svg class="h-8 sm:h-10 w-auto" viewBox="0 0 360 110" xmlns="http://www.w3.org/2000/svg">
+                    <text x="5" y="65" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="52" fill="#004b8d" letter-spacing="-2">Seguri<tspan fill="#9ca3af">T</tspan>ech</text>
+                    <text x="85" y="83" font-family="Arial, sans-serif" font-weight="800" font-style="italic" font-size="11.5" fill="#1e293b" letter-spacing="3.5">INTEGRAL SECURITY</text>
+                    <text x="278" y="65" font-family="Arial, sans-serif" font-weight="bold" font-size="12" fill="#1e293b">®</text>
+                    <path d="M 335 12 C 300 18, 285 52, 315 55 C 345 58, 330 92, 295 98 C 325 88, 335 60, 312 57 C 288 54, 305 22, 335 12 Z" fill="#dc2626"/>
+                    <circle cx="314" cy="55" r="7" fill="none" stroke="#004b8d" stroke-width="1.5"/>
+                    <circle cx="314" cy="55" r="4" fill="#004b8d"/>
+                    <line x1="314" y1="44" x2="314" y2="66" stroke="#475569" stroke-width="1"/>
+                    <line x1="303" y1="55" x2="325" y2="55" stroke="#475569" stroke-width="1"/>
+                </svg>
+            </div>
+
+            <div class="hidden lg:block h-8 w-px bg-slate-300"></div>
+
+            <div class="hidden sm:block">
+                <h1 class="text-sm md:text-base font-bold text-slate-800 leading-tight">Sala de Operaciones C5i</h1>
+                <p class="text-[11px] text-slate-500">Inventario CPUs (141 Posiciones)</p>
+            </div>
+        </div>
+
+        <!-- CONTADORES Y BOTÓN DE EXPORTACIÓN -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Contadores compactos para móvil -->
+            <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs">
+                <div class="flex items-center gap-1" title="Registrados">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                    <span class="font-bold text-emerald-600" id="count-registered">0</span>
+                </div>
+                <span class="text-slate-300">/</span>
+                <div class="flex items-center gap-1" title="Pendientes">
+                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span>
+                    <span class="font-bold text-orange-600" id="count-pending">141</span>
+                </div>
+            </div>
+
+            <!-- Menú de Acciones (Exportar / Respaldo) -->
+            <div class="relative">
+                <button onclick="toggleActionsMenu()" class="bg-blue-700 active:bg-blue-800 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition">
+                    <i class="fas fa-share-square"></i>
+                    <span class="hidden xs:inline">Exportar</span>
+                    <i class="fas fa-chevron-down text-[10px] ml-0.5"></i>
+                </button>
+                
+                <!-- Dropdown de Exportación y Respaldo -->
+                <div id="actions-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
+                    <button onclick="exportToCSV(); toggleActionsMenu();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
+                        <i class="fas fa-file-excel text-emerald-600 w-4 text-center"></i> Descargar Excel (CSV)
+                    </button>
+                    <button onclick="exportBackupJSON(); toggleActionsMenu();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
+                        <i class="fas fa-download text-blue-600 w-4 text-center"></i> Guardar Respaldo (.json)
+                    </button>
+                    <label class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium cursor-pointer">
+                        <i class="fas fa-upload text-amber-600 w-4 text-center"></i> Cargar Respaldo (.json)
+                        <input type="file" id="import-json-input" accept=".json" onchange="importBackupJSON(event); toggleActionsMenu();" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+        
+        <!-- VISTA 1: ÁREA DEL CROQUIS INTERACTIVO -->
+        <main id="view-map" class="flex-1 map-viewport overflow-auto bg-slate-200/80 relative flex items-start justify-start md:items-center md:justify-center p-3 sm:p-6">
+            
+            <!-- Contenedor escalable del plano -->
+            <div id="map-scaler" class="origin-top-left transition-transform duration-150" style="width: 1120px; height: 780px;">
+                <div id="map-canvas" class="relative bg-white rounded-2xl shadow-xl border border-slate-300 map-grid overflow-hidden select-none" style="width: 1120px; height: 780px;">
+                    
+                    <!-- ESTRUCTURA ARQUITECTÓNICA DE FONDO (SVG) -->
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1120 780">
+                        <!-- Muro semicircular exterior -->
+                        <path d="M 130 620 A 470 470 0 0 1 880 340 L 820 530 L 650 670 L 420 670 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
+                        
+                        <!-- Arcos internos -->
+                        <path d="M 210 270 A 350 350 0 0 1 560 95" fill="none" stroke="#cbd5e1" stroke-width="28" stroke-linecap="round"/>
+                        <path d="M 270 315 A 280 280 0 0 1 550 175" fill="none" stroke="#e2e8f0" stroke-width="24" stroke-linecap="round"/>
+
+                        <!-- Etiquetas del plano -->
+                        <g fill="#64748b" font-family="sans-serif" font-weight="bold" font-size="11" text-anchor="middle">
+                            <text x="200" y="105" transform="rotate(-38 200,105)">COMEDOR</text>
+                            <text x="275" y="140" transform="rotate(-32 275,140)" font-size="9">SALUD</text>
+                            <text x="345" y="105" transform="rotate(-25 345,105)" font-size="9">SALUD</text>
+                            <text x="425" y="75" transform="rotate(-18 425,75)" font-size="9">SALUD</text>
+                            <text x="495" y="55" transform="rotate(-10 495,55)" font-size="9">SALUD</text>
+                            
+                            <rect x="730" y="140" width="60" height="45" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/>
+                            <text x="760" y="160" font-size="9">BAÑO</text>
+                            <text x="760" y="172" font-size="9">HOMBRES</text>
+
+                            <rect x="780" y="195" width="60" height="45" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/>
+                            <text x="810" y="215" font-size="9">BAÑO</text>
+                            <text x="810" y="227" font-size="9">MUJERES</text>
+
+                            <rect x="215" y="310" width="75" height="45" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+                            <text x="252" y="330" font-size="8.5" fill="#334155">COORD.</text>
+                            <text x="252" y="342" font-size="8.5" fill="#334155">OPERACIONES</text>
+
+                            <text x="245" y="425" font-size="10" fill="#334155">REACCIÓN</text>
+
+                            <rect x="115" y="455" width="65" height="40" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+                            <text x="147" y="473" font-size="8.5" fill="#334155">COORD.</text>
+                            <text x="147" y="485" font-size="8.5" fill="#334155">REACCIÓN</text>
+
+                            <text x="645" y="445" font-size="9" fill="#94a3b8">MONITOREO</text>
+                            <text x="645" y="456" font-size="7.5" fill="#94a3b8">CAPACIDAD 72 PERSONAS</text>
+
+                            <rect x="495" y="675" width="65" height="85" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+                            <text x="527" y="715" font-size="8.5" transform="rotate(-90 527,715)">CUARTO DE</text>
+                            <text x="539" y="715" font-size="8.5" transform="rotate(-90 539,715)">CAPACITACIÓN</text>
+                        </g>
+
+                        <!-- Líneas guía de las islas -->
+                        <g stroke="#cbd5e1" stroke-width="14" stroke-linecap="round" opacity="0.5">
+                            <line x1="330" y1="535" x2="365" y2="635"/>
+                            <line x1="385" y1="520" x2="420" y2="625"/>
+                            <line x1="440" y1="505" x2="475" y2="615"/>
+                            <line x1="495" y1="490" x2="530" y2="600"/>
+                            <line x1="550" y1="475" x2="585" y2="585"/>
+                            <line x1="395" y1="315" x2="320" y2="495"/>
+                            <line x1="450" y1="335" x2="380" y2="495"/>
+                            <line x1="505" y1="360" x2="445" y2="495"/>
+                            <line x1="555" y1="380" x2="505" y2="485"/>
+                            <line x1="455" y1="270" x2="595" y2="185"/>
+                            <line x1="495" y1="305" x2="645" y2="215"/>
+                            <line x1="535" y1="340" x2="690" y2="245"/>
+                            <line x1="575" y1="375" x2="735" y2="280"/>
+                            <line x1="635" y1="415" x2="765" y2="335"/>
+                        </g>
+                    </svg>
+
+                    <!-- CONTENEDOR DINÁMICO DE LOS 141 BOTONES -->
+                    <div id="nodes-container" class="absolute inset-0"></div>
+
+                    <!-- LEYENDA FLOTANTE -->
+                    <div class="absolute bottom-3 left-3 bg-white/95 backdrop-blur border border-slate-200 p-2.5 rounded-lg shadow-sm text-[11px] space-y-1">
+                        <div class="font-bold text-slate-700">Simbología</div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span>
+                            <span>Pendiente</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                            <span>CPU Guardado</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTROLES FLOTANTES DE ZOOM (IDEAL PARA CELULAR) -->
+            <div class="fixed bottom-16 md:bottom-6 right-4 md:right-84 flex flex-col gap-2 z-20">
+                <button onclick="changeZoom(0.15)" class="w-11 h-11 bg-white active:bg-slate-100 text-slate-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-base font-bold" title="Acercar">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button onclick="resetZoom()" class="w-11 h-11 bg-white active:bg-slate-100 text-blue-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-xs font-bold" title="Ajustar pantalla">
+                    <i class="fas fa-compress-arrows-alt"></i>
+                </button>
+                <button onclick="changeZoom(-0.15)" class="w-11 h-11 bg-white active:bg-slate-100 text-slate-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-base font-bold" title="Alejar">
+                    <i class="fas fa-minus"></i>
+                </button>
+            </div>
+        </main>
+
+        <!-- VISTA 2: PANEL LATERAL / DIRECTORIO DE SERIES -->
+        <aside id="view-list" class="hidden md:flex w-full md:w-80 bg-white border-l border-slate-200 flex-col shadow-lg z-10 h-full">
+            <div class="p-3.5 border-b border-slate-200 bg-slate-50 shrink-0">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="font-bold text-sm text-slate-800">
+                        <i class="fas fa-desktop text-blue-700 mr-1.5"></i> Directorio de CPUs
+                    </h2>
+                    <div class="flex items-center gap-3">
+                        <select id="filter-status" onchange="renderSidebarList()" class="text-[11px] bg-white border border-slate-300 rounded px-1.5 py-1 text-slate-600 focus:outline-none">
+                            <option value="all">Todos (141)</option>
+                            <option value="registered">Guardados</option>
+                            <option value="pending">Pendientes</option>
+                        </select>
+                        <button onclick="clearAllData()" class="text-[11px] text-red-500 hover:underline" title="Borrar todo">Limpiar</button>
+                    </div>
+                </div>
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                    <input type="text" id="search-input" onkeyup="renderSidebarList()" placeholder="Buscar # puesto, área o serie..." 
+                        class="w-full pl-8 pr-8 py-2 text-sm md:text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <button onclick="document.getElementById('search-input').value=''; renderSidebarList();" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600">
+                        <i class="fas fa-times-circle text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de registros -->
+            <div id="serial-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1.5 pb-20 md:pb-4">
+                <!-- Se llena con JS -->
+            </div>
+        </aside>
+    </div>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR (SOLO CELULARES) -->
+    <nav class="md:hidden bg-white border-t border-slate-200 flex items-center justify-around py-1.5 px-2 z-30 shrink-0 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+        <button onclick="switchMobileTab('map')" id="tab-btn-map" class="flex-1 py-1.5 flex flex-col items-center justify-center text-blue-700 font-bold text-xs rounded-lg bg-blue-50/70">
+            <i class="fas fa-map-marked-alt text-base mb-0.5"></i>
+            <span>Croquis Mapa</span>
+        </button>
+        <div class="w-px h-6 bg-slate-200 mx-1"></div>
+        <button onclick="switchMobileTab('list')" id="tab-btn-list" class="flex-1 py-1.5 flex flex-col items-center justify-center text-slate-500 font-medium text-xs rounded-lg">
+            <i class="fas fa-list-ol text-base mb-0.5"></i>
+            <span>Lista / Buscar</span>
+        </button>
+    </nav>
+
+    <!-- MODAL RESPONSIVO PARA CAPTURAR / VER NÚMERO DE SERIE -->
+    <div id="cpu-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center z-50">
+        <div class="bg-white rounded-t-2xl sm:rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all animate-slide-up">
+            <div class="bg-blue-900 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span id="modal-badge" class="bg-orange-500 text-white font-bold text-base px-3 py-0.5 rounded-full shadow">01</span>
+                    <div>
+                        <h3 class="font-bold text-base">Puesto #<span id="modal-pos-title">1</span></h3>
+                        <p id="modal-area-title" class="text-xs text-blue-200">Área Operativa</p>
+                    </div>
+                </div>
+                <button onclick="closeModal()" class="text-blue-200 hover:text-white p-1.5">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <form id="serial-form" onsubmit="saveSerial(event, false)" class="p-5 space-y-4">
+                <div>
+                    <label for="serial-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Número de Serie del CPU
+                    </label>
+                    <div class="relative flex items-center">
+                        <input type="text" id="serial-input" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"
+                            placeholder="Escribe o escanea serie..." 
+                            class="w-full px-4 py-3 text-base font-mono uppercase border-2 border-slate-300 rounded-xl focus:outline-none focus:border-blue-600">
+                        
+                        <button type="button" onclick="copySerial()" id="copy-btn" title="Copiar serie"
+                            class="hidden absolute right-3 text-slate-500 active:text-blue-600 bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                            <i class="fas fa-copy mr-1"></i> Copiar
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5">Déjalo vacío y guarda para liberar este puesto.</p>
+                </div>
+
+                <!-- Botones grandes táctiles -->
+                <div class="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="saveSerial(event, true)" class="w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-bold text-blue-700 bg-blue-50 active:bg-blue-100 border border-blue-200 rounded-xl transition flex items-center justify-center gap-1.5">
+                        <span>Guardar y Siguiente</span> <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button type="submit" class="w-full sm:w-auto px-5 py-3 sm:py-2.5 text-xs font-bold text-white bg-emerald-600 active:bg-emerald-700 hover:bg-emerald-700 rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
+                        <i class="fas fa-save"></i> Guardar Serie
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl transform -translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-2 whitespace-nowrap">
+        <i class="fas fa-check-circle text-emerald-400"></i>
+        <span id="toast-msg">Guardado correctamente</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. COORDENADAS EXACTAS DE LOS 141 PUESTOS SEGÚN EL CROQUIS
+        // =========================================================================
+        const positionsData = [
+            { id: 1, x: 326, y: 540, area: "PRO RO" }, { id: 2, x: 334, y: 562, area: "PRO RO" },
+            { id: 3, x: 382, y: 525, area: "FIS RO" }, { id: 4, x: 390, y: 547, area: "FIS RO" },
+            { id: 5, x: 398, y: 569, area: "TT RO" },  { id: 6, x: 406, y: 591, area: "TT RO" },
+            { id: 7, x: 414, y: 613, area: "OX RO" },
+            { id: 8, x: 468, y: 605, area: "GN RO" },  { id: 9, x: 460, y: 583, area: "GN RO" },
+            { id: 10, x: 452, y: 561, area: "GN RO" }, { id: 11, x: 444, y: 539, area: "KA RO" },
+            { id: 12, x: 436, y: 517, area: "KA RO" },
+            { id: 13, x: 492, y: 502, area: "FE RO" }, { id: 14, x: 500, y: 524, area: "GN-CAM RO" },
+            { id: 15, x: 508, y: 546, area: "GN-CAM RO" }, { id: 16, x: 516, y: 568, area: "GN-CAM RO" },
+            { id: 17, x: 524, y: 590, area: "GN-CAM RO" },
+            { id: 18, x: 546, y: 490, area: "UG RO" }, { id: 19, x: 554, y: 512, area: "SED RO" },
+            { id: 20, x: 562, y: 534, area: "SED RO" }, { id: 21, x: 570, y: 556, area: "SED RO" },
+            { id: 22, x: 578, y: 578, area: "SED RO" },
+            { id: 23, x: 625, y: 570, area: "SED RO" }, { id: 24, x: 617, y: 548, area: "SED RO" },
+            { id: 25, x: 609, y: 526, area: "SED RO" }, { id: 26, x: 601, y: 504, area: "SED RO" },
+            { id: 27, x: 593, y: 482, area: "SED RO" },
+            { id: 28, x: 675, y: 520, area: "Monitoreo" }, { id: 29, x: 688, y: 496, area: "Monitoreo" },
+            { id: 30, x: 701, y: 472, area: "Monitoreo" }, { id: 31, x: 714, y: 448, area: "Monitoreo" },
+            { id: 32, x: 727, y: 424, area: "Monitoreo" }, { id: 33, x: 740, y: 400, area: "Monitoreo" },
+            { id: 34, x: 602, y: 438, area: "VG" },        { id: 35, x: 574, y: 432, area: "VG" },
+            { id: 36, x: 584, y: 408, area: "VG" },
+            { id: 37, x: 510, y: 455, area: "RO-3" }, { id: 38, x: 520, y: 435, area: "RO-2" },
+            { id: 39, x: 530, y: 415, area: "RO-2" }, { id: 40, x: 540, y: 395, area: "RO-1" },
+            { id: 41, x: 445, y: 470, area: "RO-4" }, { id: 42, x: 455, y: 450, area: "RO-4" },
+            { id: 43, x: 465, y: 430, area: "RO-3" }, { id: 44, x: 475, y: 410, area: "RO-1" },
+            { id: 45, x: 485, y: 390, area: "RO-1" }, { id: 46, x: 505, y: 370, area: "RO-1" },
+            { id: 47, x: 382, y: 472, area: "AI-2" }, { id: 48, x: 392, y: 452, area: "AI-2" },
+            { id: 49, x: 402, y: 432, area: "AI-2" }, { id: 50, x: 412, y: 412, area: "RO-6" },
+            { id: 51, x: 422, y: 392, area: "RO-6" }, { id: 52, x: 432, y: 372, area: "RO-5" },
+            { id: 53, x: 442, y: 352, area: "RO-5" }, { id: 54, x: 452, y: 332, area: "RO-5" },
+            { id: 55, x: 462, y: 312, area: "RO-7" },
+            { id: 56, x: 332, y: 485, area: "GRAL CH" }, { id: 57, x: 312, y: 465, area: "GRAL CH" },
+            { id: 58, x: 322, y: 445, area: "AI-1" },    { id: 59, x: 332, y: 425, area: "AI-1" },
+            { id: 60, x: 342, y: 405, area: "AI-1" },    { id: 61, x: 352, y: 385, area: "GRAL" },
+            { id: 62, x: 362, y: 365, area: "GRAL" },    { id: 63, x: 372, y: 345, area: "AI-3" },
+            { id: 64, x: 382, y: 325, area: "AI-3" },    { id: 65, x: 392, y: 305, area: "AI-3" },
+            { id: 66, x: 402, y: 285, area: "AP" },
+            { id: 67, x: 262, y: 432, area: "AUX" },  { id: 68, x: 274, y: 412, area: "AUX" },
+            { id: 69, x: 286, y: 392, area: "AUX" },  { id: 70, x: 298, y: 372, area: "AUX" },
+            { id: 71, x: 310, y: 352, area: "SUP" },  { id: 72, x: 322, y: 332, area: "SUP" },
+            { id: 73, x: 334, y: 312, area: "SUP" },
+            { id: 74, x: 455, y: 262, area: "PC SUP" }, { id: 75, x: 505, y: 232, area: "SUEG SUP" },
+            { id: 76, x: 502, y: 295, area: "PC GES" }, { id: 77, x: 545, y: 268, area: "PC RO" },
+            { id: 78, x: 588, y: 242, area: "PC RO" },  { id: 79, x: 542, y: 330, area: "BO" },
+            { id: 80, x: 585, y: 304, area: "CR" },     { id: 81, x: 628, y: 278, area: "SUEG AD" },
+            { id: 82, x: 582, y: 365, area: "SUEG RO" },{ id: 83, x: 625, y: 339, area: "SUEG RO" },
+            { id: 84, x: 668, y: 313, area: "SUEG RO" },{ id: 85, x: 615, y: 398, area: "SUEG MED" },
+            { id: 86, x: 658, y: 372, area: "SUEG MED" },{ id: 87, x: 701, y: 346, area: "SUEG MED" },
+            { id: 88, x: 650, y: 425, area: "SUEG MED" },{ id: 89, x: 682, y: 405, area: "SUEG MED" },
+            { id: 90, x: 710, y: 388, area: "SUEG MED" },{ id: 91, x: 738, y: 371, area: "SUEG MED" },
+            { id: 92, x: 766, y: 354, area: "SUEG MED" },
+            { id: 93, x: 368, y: 252, area: "911" },    { id: 94, x: 398, y: 235, area: "911" },
+            { id: 95, x: 438, y: 212, area: "911" },    { id: 96, x: 472, y: 194, area: "911" },
+            { id: 97, x: 506, y: 178, area: "911" },
+            { id: 98, x: 332, y: 222, area: "911-JR" }, { id: 99, x: 362, y: 205, area: "911-JR" },
+            { id: 100, x: 392, y: 188, area: "911-MD" },{ id: 101, x: 422, y: 173, area: "911-MD" },
+            { id: 102, x: 462, y: 155, area: "911-MD" },{ id: 103, x: 492, y: 142, area: "911-MD" },
+            { id: 104, x: 318, y: 188, area: "Salud" }, { id: 105, x: 348, y: 171, area: "Salud" },
+            { id: 106, x: 382, y: 154, area: "Salud" }, { id: 107, x: 414, y: 139, area: "Salud" },
+            { id: 108, x: 446, y: 125, area: "Salud" }, { id: 109, x: 478, y: 112, area: "Salud" },
+            { id: 110, x: 278, y: 162, area: "Salud" }, { id: 111, x: 310, y: 144, area: "Salud" },
+            { id: 112, x: 342, y: 128, area: "Salud" }, { id: 113, x: 374, y: 113, area: "Salud" },
+            { id: 114, x: 406, y: 99, area: "Salud" },  { id: 115, x: 442, y: 85, area: "Salud" },
+            { id: 116, x: 474, y: 74, area: "Salud" },
+            { id: 117, x: 295, y: 235, area: "Sup. CAT" }, { id: 118, x: 272, y: 252, area: "Sup. CAT" },
+            { id: 119, x: 275, y: 225, area: "Sup. CAT" }, { id: 120, x: 240, y: 198, area: "Salud Ext" },
+            { id: 121, x: 222, y: 185, area: "Salud Ext" },
+            { id: 122, x: 258, y: 300, area: "Coord. Op" }, { id: 123, x: 236, y: 295, area: "Coord. Op" },
+            { id: 124, x: 158, y: 445, area: "Coord. Reacción" }, { id: 125, x: 161, y: 425, area: "Coord. Reacción" },
+            { id: 126, x: 164, y: 405, area: "Coord. Reacción" }, { id: 127, x: 167, y: 385, area: "Coord. Reacción" },
+            { id: 128, x: 172, y: 365, area: "Coord. Reacción" }, { id: 129, x: 178, y: 345, area: "Coord. Reacción" },
+            { id: 130, x: 185, y: 325, area: "Coord. Reacción" }, { id: 131, x: 195, y: 305, area: "Coord. Reacción" },
+            { id: 132, x: 162, y: 280, area: "Sala Juntas" },
+            { id: 133, x: 142, y: 400, area: "Coord. Reacción" }, { id: 134, x: 122, y: 398, area: "Coord. Reacción" },
+            { id: 135, x: 235, y: 545, area: "Reacción Sur" }, { id: 136, x: 226, y: 525, area: "Reacción Sur" },
+            { id: 137, x: 217, y: 505, area: "Reacción Sur" },
+            { id: 138, x: 575, y: 745, area: "Capacitación" }, { id: 139, x: 570, y: 722, area: "Capacitación" },
+            { id: 140, x: 565, y: 699, area: "Capacitación" }, { id: 141, x: 560, y: 676, area: "Capacitación" }
+        ];
+
+        // =========================================================================
+        // 2. GESTIÓN DE ESTADO, ZOOM Y PESTAÑAS MÓVILES
+        // =========================================================================
+        const STORAGE_KEY = 'seguritech_c5i_cpu_serials';
+        let savedSerials = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        let currentEditingId = null;
+        let currentZoom = 1;
+
+        function initApp() {
+            // Ajustar zoom inicial si es pantalla de celular
+            if (window.innerWidth < 768) {
+                currentZoom = Math.max(0.55, (window.innerWidth - 24) / 1120);
+                applyZoom();
+            }
+            renderMapNodes();
+            renderSidebarList();
+            updateCounters();
+        }
+
+        // Control de Zoom para pantalla táctil
+        function changeZoom(delta) {
+            currentZoom = Math.min(2.2, Math.max(0.45, currentZoom + delta));
+            applyZoom();
+        }
+
+        function resetZoom() {
+            if (window.innerWidth < 768) {
+                currentZoom = Math.max(0.55, (window.innerWidth - 24) / 1120);
+            } else {
+                currentZoom = 1;
+            }
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const scaler = document.getElementById('map-scaler');
+            scaler.style.transform = `scale(${currentZoom})`;
+            scaler.style.width = `${1120 * currentZoom}px`;
+            scaler.style.height = `${780 * currentZoom}px`;
+        }
+
+        // Alternar pestañas en celular (Mapa vs Lista)
+        function switchMobileTab(tab) {
+            const viewMap = document.getElementById('view-map');
+            const viewList = document.getElementById('view-list');
+            const btnMap = document.getElementById('tab-btn-map');
+            const btnList = document.getElementById('tab-btn-list');
+
+            if (tab === 'map') {
+                viewMap.classList.remove('hidden');
+                viewList.classList.add('hidden');
+                viewList.classList.remove('flex');
+                
+                btnMap.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-blue-700 font-bold text-xs rounded-lg bg-blue-50/70";
+                btnList.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-slate-500 font-medium text-xs rounded-lg";
+            } else {
+                viewMap.classList.add('hidden');
+                viewList.classList.remove('hidden');
+                viewList.classList.add('flex');
+
+                btnList.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-blue-700 font-bold text-xs rounded-lg bg-blue-50/70";
+                btnMap.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-slate-500 font-medium text-xs rounded-lg";
+            }
+        }
+
+        function toggleActionsMenu() {
+            const menu = document.getElementById('actions-dropdown');
+            menu.classList.toggle('hidden');
+        }
+
+        // Cerrar menú desplegable si se toca fuera
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('actions-dropdown');
+            if (!menu.contains(e.target) && !e.target.closest('button[onclick="toggleActionsMenu()"]')) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        // =========================================================================
+        // 3. RENDERIZADO DEL MAPA Y LISTA
+        // =========================================================================
+        function renderMapNodes() {
+            const container = document.getElementById('nodes-container');
+            container.innerHTML = '';
+
+            positionsData.forEach(pos => {
+                const serial = savedSerials[pos.id];
+                const isRegistered = Boolean(serial && serial.trim() !== '');
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.left = `${pos.x}px`;
+                btn.style.top = `${pos.y}px`;
+                btn.onclick = () => openModal(pos.id);
+                
+                btn.title = isRegistered 
+                    ? `Puesto #${pos.id} (${pos.area}) - Serie: ${serial}` 
+                    : `Puesto #${pos.id} (${pos.area}) - Sin asignar`;
+
+                // Botones ligeramente más amplios (w-7 h-7) para facilitar toque con dedo
+                btn.className = `node-btn absolute w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white border-2 border-white shadow-md cursor-pointer ${
+                    isRegistered 
+                        ? 'bg-emerald-500 ring-2 ring-emerald-200' 
+                        : 'bg-orange-500'
+                }`;
+
+                btn.textContent = pos.id;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderSidebarList() {
+            const listContainer = document.getElementById('serial-list');
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filter-status').value;
+            listContainer.innerHTML = '';
+
+            const filtered = positionsData.filter(pos => {
+                const serial = (savedSerials[pos.id] || '').toLowerCase();
+                const isReg = Boolean(serial !== '');
+                
+                if (statusFilter === 'registered' && !isReg) return false;
+                if (statusFilter === 'pending' && isReg) return false;
+
+                return pos.id.toString().includes(query) || 
+                       serial.includes(query) || 
+                       pos.area.toLowerCase().includes(query);
+            });
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-10">No hay posiciones con ese filtro.</p>`;
+                return;
+            }
+
+            filtered.forEach(pos => {
+                const serial = savedSerials[pos.id];
+                const isRegistered = Boolean(serial && serial.trim() !== '');
+
+                const item = document.createElement('div');
+                item.onclick = () => openModal(pos.id);
+                item.className = `p-3 md:p-2.5 rounded-xl border cursor-pointer active:scale-[0.99] transition flex items-center justify-between ${
+                    isRegistered 
+                        ? 'bg-emerald-50/70 border-emerald-200' 
+                        : 'bg-white border-slate-200/80'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <span class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white ${
+                            isRegistered ? 'bg-emerald-500' : 'bg-orange-400'
+                        }">${pos.id}</span>
+                        <div class="truncate">
+                            <div class="text-xs font-bold text-slate-800 truncate">
+                                ${isRegistered ? `<span class="font-mono text-emerald-800 text-sm md:text-xs">${serial}</span>` : '<span class="text-slate-400 font-normal italic">Tocar para asignar serie</span>'}
+                            </div>
+                            <div class="text-[11px] text-slate-500">${pos.area}</div>
+                        </div>
+                    </div>
+                    <i class="fas fa-chevron-right text-xs text-slate-300 ml-2"></i>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+
+        function updateCounters() {
+            const registeredCount = Object.values(savedSerials).filter(s => s && s.trim() !== '').length;
+            const pendingCount = positionsData.length - registeredCount;
+
+            document.getElementById('count-registered').textContent = registeredCount;
+            document.getElementById('count-pending').textContent = pendingCount;
+        }
+
+        // =========================================================================
+        // 4. LÓGICA DEL MODAL Y GUARDADO
+        // =========================================================================
+        function openModal(id) {
+            currentEditingId = id;
+            const posInfo = positionsData.find(p => p.id === id);
+            const existingSerial = savedSerials[id] || '';
+
+            document.getElementById('modal-pos-title').textContent = id;
+            document.getElementById('modal-area-title').textContent = `Nomenclatura: ${posInfo.area}`;
+            
+            const badge = document.getElementById('modal-badge');
+            badge.textContent = id.toString().padStart(2, '0');
+            badge.className = `text-white font-bold text-base px-3 py-0.5 rounded-full shadow ${
+                existingSerial ? 'bg-emerald-500' : 'bg-orange-500'
+            }`;
+
+            const input = document.getElementById('serial-input');
+            input.value = existingSerial;
+
+            const copyBtn = document.getElementById('copy-btn');
+            if (existingSerial) {
+                copyBtn.classList.remove('hidden');
+            } else {
+                copyBtn.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('cpu-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('cpu-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentEditingId = null;
+        }
+
+        function saveSerial(event, goToNext = false) {
+            if (event) event.preventDefault();
+            if (!currentEditingId) return;
+
+            const rawValue = document.getElementById('serial-input').value.trim().toUpperCase();
+            const savedId = currentEditingId;
+
+            if (rawValue === '') {
+                delete savedSerials[savedId];
+                showToast(`Puesto #${savedId} liberado`);
+            } else {
+                savedSerials[savedId] = rawValue;
+                showToast(`Guardado: Puesto #${savedId}`);
+            }
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSerials));
+            
+            renderMapNodes();
+            renderSidebarList();
+            updateCounters();
+
+            if (goToNext && savedId < positionsData.length) {
+                openModal(savedId + 1);
+            } else {
+                closeModal();
+            }
+        }
+
+        function copySerial() {
+            const val = document.getElementById('serial-input').value;
+            if (!val) return;
+            navigator.clipboard.writeText(val);
+            showToast('Serie copiada');
+        }
+
+        function clearAllData() {
+            if (confirm('¿Borrar TODOS los números de serie guardados en este dispositivo?')) {
+                savedSerials = {};
+                localStorage.removeItem(STORAGE_KEY);
+                renderMapNodes();
+                renderSidebarList();
+                updateCounters();
+                showToast('Registros eliminados');
+            }
+        }
+
+        // =========================================================================
+        // 5. EXPORTACIÓN A EXCEL (CSV) Y RESPALDO JSON ENTRE DISPOSITIVOS
+        // =========================================================================
+        function exportToCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+            csvContent += "Posicion,Area_Nomenclatura,Numero_Serie_CPU,Estado\n";
+
+            positionsData.forEach(pos => {
+                const serial = savedSerials[pos.id] || "";
+                const status = serial ? "Registrado" : "Pendiente";
+                csvContent += `${pos.id},"${pos.area}","${serial}",${status}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            const dateStr = new Date().toISOString().slice(0, 10);
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Inventario_CPUs_C5i_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('Excel (CSV) descargado');
+        }
+
+        function exportBackupJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(savedSerials, null, 2));
+            const link = document.createElement("a");
+            const dateStr = new Date().toISOString().slice(0, 10);
+            link.setAttribute("href", dataStr);
+            link.setAttribute("download", `Respaldo_C5i_${dateStr}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Respaldo JSON descargado');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (typeof imported === 'object' && imported !== null) {
+                        savedSerials = { ...savedSerials, ...imported };
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSerials));
+                        renderMapNodes();
+                        renderSidebarList();
+                        updateCounters();
+                        showToast('Datos cargados correctamente');
+                    }
+                } catch (err) {
+                    alert('El archivo seleccionado no es un respaldo válido.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('-translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('-translate-y-24', 'opacity-0');
+            }, 2200);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        initApp();
+    </script>
+</body>
+</html>
