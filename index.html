@@ -9,7 +9,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        /* Evitar rebote de scroll en móviles y mejorar respuesta táctil */
         html, body {
             overscroll-behavior: none;
             -webkit-tap-highlight-color: transparent;
@@ -28,10 +27,18 @@
             background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
             background-size: 20px 20px;
         }
-        /* Contenedor con scroll suave en táctil */
         .map-viewport {
             -webkit-overflow-scrolling: touch;
             touch-action: pan-x pan-y pinch-zoom;
+        }
+        /* Scrollbar sutil en modal y lista */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
         }
     </style>
 </head>
@@ -58,39 +65,37 @@
 
             <div class="hidden sm:block">
                 <h1 class="text-sm md:text-base font-bold text-slate-800 leading-tight">Sala de Operaciones C5i</h1>
-                <p class="text-[11px] text-slate-500">Inventario CPUs (141 Posiciones)</p>
+                <p class="text-[11px] text-slate-500">Inventario Integral por Puesto (141 Posiciones)</p>
             </div>
         </div>
 
         <!-- CONTADORES Y BOTÓN DE EXPORTACIÓN -->
         <div class="flex items-center gap-2 sm:gap-3">
-            <!-- Contadores compactos para móvil -->
             <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs">
-                <div class="flex items-center gap-1" title="Registrados">
+                <div class="flex items-center gap-1" title="Puestos con registro">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
                     <span class="font-bold text-emerald-600" id="count-registered">0</span>
                 </div>
                 <span class="text-slate-300">/</span>
-                <div class="flex items-center gap-1" title="Pendientes">
+                <div class="flex items-center gap-1" title="Puestos sin registro">
                     <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span>
                     <span class="font-bold text-orange-600" id="count-pending">141</span>
                 </div>
             </div>
 
             <!-- Menú de Acciones (Exportar / Respaldo) -->
-            <div class="relative">
-                <button onclick="toggleActionsMenu()" class="bg-blue-700 active:bg-blue-800 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition">
+            <div class="relative" id="actions-menu-wrapper">
+                <button type="button" onclick="toggleActionsMenu()" class="bg-blue-700 active:bg-blue-800 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition">
                     <i class="fas fa-share-square"></i>
                     <span class="hidden xs:inline">Exportar</span>
                     <i class="fas fa-chevron-down text-[10px] ml-0.5"></i>
                 </button>
                 
-                <!-- Dropdown de Exportación y Respaldo -->
                 <div id="actions-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
-                    <button onclick="exportToCSV(); toggleActionsMenu();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
+                    <button type="button" onclick="exportToCSV(); toggleActionsMenu();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
                         <i class="fas fa-file-excel text-emerald-600 w-4 text-center"></i> Descargar Excel (CSV)
                     </button>
-                    <button onclick="exportBackupJSON(); toggleActionsMenu();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
+                    <button type="button" onclick="exportBackupJSON(); toggleActionsMenu();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
                         <i class="fas fa-download text-blue-600 w-4 text-center"></i> Guardar Respaldo (.json)
                     </button>
                     <label class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium cursor-pointer">
@@ -108,20 +113,15 @@
         <!-- VISTA 1: ÁREA DEL CROQUIS INTERACTIVO -->
         <main id="view-map" class="flex-1 map-viewport overflow-auto bg-slate-200/80 relative flex items-start justify-start md:items-center md:justify-center p-3 sm:p-6">
             
-            <!-- Contenedor escalable del plano -->
             <div id="map-scaler" class="origin-top-left transition-transform duration-150" style="width: 1120px; height: 780px;">
                 <div id="map-canvas" class="relative bg-white rounded-2xl shadow-xl border border-slate-300 map-grid overflow-hidden select-none" style="width: 1120px; height: 780px;">
                     
                     <!-- ESTRUCTURA ARQUITECTÓNICA DE FONDO (SVG) -->
                     <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1120 780">
-                        <!-- Muro semicircular exterior -->
                         <path d="M 130 620 A 470 470 0 0 1 880 340 L 820 530 L 650 670 L 420 670 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
-                        
-                        <!-- Arcos internos -->
                         <path d="M 210 270 A 350 350 0 0 1 560 95" fill="none" stroke="#cbd5e1" stroke-width="28" stroke-linecap="round"/>
                         <path d="M 270 315 A 280 280 0 0 1 550 175" fill="none" stroke="#e2e8f0" stroke-width="24" stroke-linecap="round"/>
 
-                        <!-- Etiquetas del plano -->
                         <g fill="#64748b" font-family="sans-serif" font-weight="bold" font-size="11" text-anchor="middle">
                             <text x="200" y="105" transform="rotate(-38 200,105)">COMEDOR</text>
                             <text x="275" y="140" transform="rotate(-32 275,140)" font-size="9">SALUD</text>
@@ -155,7 +155,6 @@
                             <text x="539" y="715" font-size="8.5" transform="rotate(-90 539,715)">CAPACITACIÓN</text>
                         </g>
 
-                        <!-- Líneas guía de las islas -->
                         <g stroke="#cbd5e1" stroke-width="14" stroke-linecap="round" opacity="0.5">
                             <line x1="330" y1="535" x2="365" y2="635"/>
                             <line x1="385" y1="520" x2="420" y2="625"/>
@@ -182,57 +181,88 @@
                         <div class="font-bold text-slate-700">Simbología</div>
                         <div class="flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span>
-                            <span>Pendiente</span>
+                            <span>Sin registro</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                            <span>Registro parcial</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
-                            <span>CPU Guardado</span>
+                            <span>Completo (6/6)</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- CONTROLES FLOTANTES DE ZOOM (IDEAL PARA CELULAR) -->
+            <!-- TOOLTIP INTERACTIVO FLOTANTE -->
+            <div id="interactive-tooltip"
+                 onmouseenter="cancelHideTooltip()"
+                 onmouseleave="scheduleHideTooltip()"
+                 class="hidden fixed z-40 w-72 bg-slate-900/95 backdrop-blur-md text-white rounded-xl shadow-2xl border border-slate-700 p-3.5 text-xs transition-opacity duration-150">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-2 mb-2">
+                    <div>
+                        <span id="tt-badge" class="inline-block bg-blue-600 text-white font-bold px-2 py-0.5 rounded text-[11px] mr-1.5">#01</span>
+                        <span id="tt-area" class="font-semibold text-slate-200">Área</span>
+                    </div>
+                    <span id="tt-completion" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">0/6</span>
+                </div>
+
+                <div id="tt-rows" class="space-y-1.5 font-mono text-[11px] mb-3">
+                    <!-- Filas generadas dinámicamente -->
+                </div>
+
+                <div class="flex items-center gap-1.5 pt-2 border-t border-slate-700/80">
+                    <button type="button" id="tt-copy-btn" onclick="copyTooltipSummary()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-1.5 px-2 rounded-lg font-sans font-semibold text-[11px] flex items-center justify-center gap-1 transition">
+                        <i class="fas fa-copy text-blue-400"></i> Copiar ficha
+                    </button>
+                    <button type="button" id="tt-edit-btn" onclick="editFromTooltip()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-1.5 px-2 rounded-lg font-sans font-semibold text-[11px] flex items-center justify-center gap-1 transition">
+                        <i class="fas fa-edit"></i> Editar puesto
+                    </button>
+                </div>
+            </div>
+
+            <!-- CONTROLES FLOTANTES DE ZOOM -->
             <div class="fixed bottom-16 md:bottom-6 right-4 md:right-84 flex flex-col gap-2 z-20">
-                <button onclick="changeZoom(0.15)" class="w-11 h-11 bg-white active:bg-slate-100 text-slate-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-base font-bold" title="Acercar">
+                <button type="button" onclick="changeZoom(0.15)" class="w-11 h-11 bg-white active:bg-slate-100 text-slate-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-base font-bold" title="Acercar">
                     <i class="fas fa-plus"></i>
                 </button>
-                <button onclick="resetZoom()" class="w-11 h-11 bg-white active:bg-slate-100 text-blue-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-xs font-bold" title="Ajustar pantalla">
+                <button type="button" onclick="resetZoom()" class="w-11 h-11 bg-white active:bg-slate-100 text-blue-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-xs font-bold" title="Ajustar pantalla">
                     <i class="fas fa-compress-arrows-alt"></i>
                 </button>
-                <button onclick="changeZoom(-0.15)" class="w-11 h-11 bg-white active:bg-slate-100 text-slate-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-base font-bold" title="Alejar">
+                <button type="button" onclick="changeZoom(-0.15)" class="w-11 h-11 bg-white active:bg-slate-100 text-slate-700 rounded-full shadow-lg border border-slate-200 flex items-center justify-center text-base font-bold" title="Alejar">
                     <i class="fas fa-minus"></i>
                 </button>
             </div>
         </main>
 
-        <!-- VISTA 2: PANEL LATERAL / DIRECTORIO DE SERIES -->
+        <!-- VISTA 2: PANEL LATERAL / DIRECTORIO DE EQUIPOS -->
         <aside id="view-list" class="hidden md:flex w-full md:w-80 bg-white border-l border-slate-200 flex-col shadow-lg z-10 h-full">
             <div class="p-3.5 border-b border-slate-200 bg-slate-50 shrink-0">
                 <div class="flex items-center justify-between mb-2">
                     <h2 class="font-bold text-sm text-slate-800">
-                        <i class="fas fa-desktop text-blue-700 mr-1.5"></i> Directorio de CPUs
+                        <i class="fas fa-server text-blue-700 mr-1.5"></i> Directorio de Puestos
                     </h2>
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2.5">
                         <select id="filter-status" onchange="renderSidebarList()" class="text-[11px] bg-white border border-slate-300 rounded px-1.5 py-1 text-slate-600 focus:outline-none">
                             <option value="all">Todos (141)</option>
-                            <option value="registered">Guardados</option>
-                            <option value="pending">Pendientes</option>
+                            <option value="registered">Con registro</option>
+                            <option value="complete">Completos (6/6)</option>
+                            <option value="pending">Sin registro</option>
                         </select>
-                        <button onclick="clearAllData()" class="text-[11px] text-red-500 hover:underline" title="Borrar todo">Limpiar</button>
+                        <button type="button" onclick="clearAllData()" class="text-[11px] text-red-500 hover:underline" title="Borrar todo">Limpiar</button>
                     </div>
                 </div>
                 <div class="relative">
                     <i class="fas fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                    <input type="text" id="search-input" onkeyup="renderSidebarList()" placeholder="Buscar # puesto, área o serie..." 
+                    <input type="text" id="search-input" onkeyup="renderSidebarList()" placeholder="Buscar # puesto, área, IP o serie..." 
                         class="w-full pl-8 pr-8 py-2 text-sm md:text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600">
-                    <button onclick="document.getElementById('search-input').value=''; renderSidebarList();" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600">
+                    <button type="button" onclick="document.getElementById('search-input').value=''; renderSidebarList();" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600">
                         <i class="fas fa-times-circle text-xs"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Lista de registros -->
             <div id="serial-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1.5 pb-20 md:pb-4">
                 <!-- Se llena con JS -->
             </div>
@@ -241,21 +271,22 @@
 
     <!-- BARRA DE NAVEGACIÓN INFERIOR (SOLO CELULARES) -->
     <nav class="md:hidden bg-white border-t border-slate-200 flex items-center justify-around py-1.5 px-2 z-30 shrink-0 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-        <button onclick="switchMobileTab('map')" id="tab-btn-map" class="flex-1 py-1.5 flex flex-col items-center justify-center text-blue-700 font-bold text-xs rounded-lg bg-blue-50/70">
+        <button type="button" onclick="switchMobileTab('map')" id="tab-btn-map" class="flex-1 py-1.5 flex flex-col items-center justify-center text-blue-700 font-bold text-xs rounded-lg bg-blue-50/70">
             <i class="fas fa-map-marked-alt text-base mb-0.5"></i>
             <span>Croquis Mapa</span>
         </button>
         <div class="w-px h-6 bg-slate-200 mx-1"></div>
-        <button onclick="switchMobileTab('list')" id="tab-btn-list" class="flex-1 py-1.5 flex flex-col items-center justify-center text-slate-500 font-medium text-xs rounded-lg">
+        <button type="button" onclick="switchMobileTab('list')" id="tab-btn-list" class="flex-1 py-1.5 flex flex-col items-center justify-center text-slate-500 font-medium text-xs rounded-lg">
             <i class="fas fa-list-ol text-base mb-0.5"></i>
             <span>Lista / Buscar</span>
         </button>
     </nav>
 
-    <!-- MODAL RESPONSIVO PARA CAPTURAR / VER NÚMERO DE SERIE -->
+    <!-- MODAL RESPONSIVO PARA CAPTURAR / VER EQUIPOS DEL PUESTO -->
     <div id="cpu-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center z-50">
-        <div class="bg-white rounded-t-2xl sm:rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all animate-slide-up">
-            <div class="bg-blue-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="bg-white rounded-t-2xl sm:rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden">
+            <!-- Encabezado Modal -->
+            <div class="bg-blue-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-3">
                     <span id="modal-badge" class="bg-orange-500 text-white font-bold text-base px-3 py-0.5 rounded-full shadow">01</span>
                     <div>
@@ -263,36 +294,115 @@
                         <p id="modal-area-title" class="text-xs text-blue-200">Área Operativa</p>
                     </div>
                 </div>
-                <button onclick="closeModal()" class="text-blue-200 hover:text-white p-1.5">
+                <button type="button" onclick="closeModal()" class="text-blue-200 hover:text-white p-1.5">
                     <i class="fas fa-times text-xl"></i>
                 </button>
             </div>
 
-            <form id="serial-form" onsubmit="saveSerial(event, false)" class="p-5 space-y-4">
-                <div>
-                    <label for="serial-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Número de Serie del CPU
-                    </label>
-                    <div class="relative flex items-center">
-                        <input type="text" id="serial-input" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"
-                            placeholder="Escribe o escanea serie..." 
-                            class="w-full px-4 py-3 text-base font-mono uppercase border-2 border-slate-300 rounded-xl focus:outline-none focus:border-blue-600">
-                        
-                        <button type="button" onclick="copySerial()" id="copy-btn" title="Copiar serie"
-                            class="hidden absolute right-3 text-slate-500 active:text-blue-600 bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs font-semibold">
-                            <i class="fas fa-copy mr-1"></i> Copiar
+            <!-- Formulario -->
+            <form id="serial-form" onsubmit="saveStationData(event, false)" class="p-4 sm:p-5 space-y-3.5 overflow-y-auto flex-1">
+                
+                <!-- Bloque CPU + IP -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fas fa-desktop text-blue-600"></i> CPU y Red
+                        </span>
+                        <button type="button" onclick="clearStationFields()" class="text-[11px] text-red-500 hover:underline font-medium">
+                            <i class="fas fa-eraser mr-0.5"></i> Vaciar campos
                         </button>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1.5">Déjalo vacío y guarda para liberar este puesto.</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="cpu-serial-input" class="block text-[11px] font-bold text-slate-700 mb-1">
+                                Serie del CPU
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="text" id="cpu-serial-input" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+                                    placeholder="Ej. MXL12345AB"
+                                    class="w-full px-3 py-2 text-sm font-mono uppercase bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600">
+                                <button type="button" onclick="copyField('cpu-serial-input', 'Serie CPU')" title="Copiar serie CPU"
+                                    class="ml-1.5 text-slate-500 hover:text-blue-600 bg-white border border-slate-200 px-2 py-2 rounded-lg text-xs">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="cpu-ip-input" class="block text-[11px] font-bold text-slate-700 mb-1">
+                                Dirección IP del CPU
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="text" id="cpu-ip-input" inputmode="decimal" autocomplete="off" spellcheck="false"
+                                    placeholder="Ej. 10.20.30.41"
+                                    class="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600">
+                                <button type="button" onclick="copyField('cpu-ip-input', 'IP')" title="Copiar IP"
+                                    class="ml-1.5 text-slate-500 hover:text-blue-600 bg-white border border-slate-200 px-2 py-2 rounded-lg text-xs">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Botones grandes táctiles -->
-                <div class="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2">
-                    <button type="button" onclick="saveSerial(event, true)" class="w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-bold text-blue-700 bg-blue-50 active:bg-blue-100 border border-blue-200 rounded-xl transition flex items-center justify-center gap-1.5">
+                <!-- Bloque Monitores -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fas fa-tv text-indigo-600"></i> Monitores (2)
+                    </span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="monitor1-serial-input" class="block text-[11px] font-bold text-slate-700 mb-1">
+                                Serie Monitor 1
+                            </label>
+                            <input type="text" id="monitor1-serial-input" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                placeholder="Serie monitor 1..."
+                                class="w-full px-3 py-2 text-sm font-mono uppercase bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600">
+                        </div>
+                        <div>
+                            <label for="monitor2-serial-input" class="block text-[11px] font-bold text-slate-700 mb-1">
+                                Serie Monitor 2
+                            </label>
+                            <input type="text" id="monitor2-serial-input" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                placeholder="Serie monitor 2..."
+                                class="w-full px-3 py-2 text-sm font-mono uppercase bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bloque Elo y Bocinas -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fas fa-tablet-alt text-emerald-600"></i> Elo (Minipantalla) y Bocinas
+                    </span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="elo-serial-input" class="block text-[11px] font-bold text-slate-700 mb-1">
+                                Serie Equipo Elo
+                            </label>
+                            <input type="text" id="elo-serial-input" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                placeholder="Serie Elo..."
+                                class="w-full px-3 py-2 text-sm font-mono uppercase bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600">
+                        </div>
+                        <div>
+                            <label for="speakers-serial-input" class="block text-[11px] font-bold text-slate-700 mb-1">
+                                Serie Par de Bocinas
+                            </label>
+                            <input type="text" id="speakers-serial-input" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                                placeholder="Serie bocinas..."
+                                class="w-full px-3 py-2 text-sm font-mono uppercase bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de acción -->
+                <div class="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-1 shrink-0">
+                    <button type="button" onclick="saveStationData(event, true)" class="w-full sm:w-auto px-4 py-2.5 text-xs font-bold text-blue-700 bg-blue-50 active:bg-blue-100 border border-blue-200 rounded-xl transition flex items-center justify-center gap-1.5">
                         <span>Guardar y Siguiente</span> <i class="fas fa-arrow-right"></i>
                     </button>
-                    <button type="submit" class="w-full sm:w-auto px-5 py-3 sm:py-2.5 text-xs font-bold text-white bg-emerald-600 active:bg-emerald-700 hover:bg-emerald-700 rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
-                        <i class="fas fa-save"></i> Guardar Serie
+                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 text-xs font-bold text-white bg-emerald-600 active:bg-emerald-700 hover:bg-emerald-700 rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
+                        <i class="fas fa-save"></i> Guardar Puesto
                     </button>
                 </div>
             </form>
@@ -391,15 +501,94 @@
         ];
 
         // =========================================================================
-        // 2. GESTIÓN DE ESTADO, ZOOM Y PESTAÑAS MÓVILES
+        // 2. ESTADO, NORMALIZACIÓN DE DATOS, ZOOM Y NAVEGACIÓN
         // =========================================================================
-        const STORAGE_KEY = 'seguritech_c5i_cpu_serials';
-        let savedSerials = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        const STORAGE_KEY = 'seguritech_c5i_station_inventory_v2';
+        const LEGACY_STORAGE_KEY = 'seguritech_c5i_cpu_serials';
+
+        function emptyStation() {
+            return {
+                cpuSerial: "",
+                cpuIp: "",
+                monitor1Serial: "",
+                monitor2Serial: "",
+                eloSerial: "",
+                speakersSerial: ""
+            };
+        }
+
+        function normalizeStation(raw) {
+            if (!raw) return emptyStation();
+            // Compatibilidad si venía un string antiguo de serie CPU
+            if (typeof raw === "string") {
+                return { ...emptyStation(), cpuSerial: raw.trim().toUpperCase() };
+            }
+            return {
+                cpuSerial: (raw.cpuSerial || "").trim().toUpperCase(),
+                cpuIp: (raw.cpuIp || "").trim(),
+                monitor1Serial: (raw.monitor1Serial || "").trim().toUpperCase(),
+                monitor2Serial: (raw.monitor2Serial || "").trim().toUpperCase(),
+                eloSerial: (raw.eloSerial || "").trim().toUpperCase(),
+                speakersSerial: (raw.speakersSerial || "").trim().toUpperCase()
+            };
+        }
+
+        function loadStations() {
+            let parsed = {};
+            const currentRaw = localStorage.getItem(STORAGE_KEY);
+            const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+
+            try {
+                if (currentRaw) {
+                    parsed = JSON.parse(currentRaw) || {};
+                } else if (legacyRaw) {
+                    parsed = JSON.parse(legacyRaw) || {};
+                }
+            } catch (e) {
+                parsed = {};
+            }
+
+            const cleanMap = {};
+            Object.keys(parsed).forEach(key => {
+                const norm = normalizeStation(parsed[key]);
+                if (hasAnyStationData(norm)) {
+                    cleanMap[String(key)] = norm;
+                }
+            });
+            return cleanMap;
+        }
+
+        function hasAnyStationData(st) {
+            return Boolean(
+                st.cpuSerial || st.cpuIp || st.monitor1Serial ||
+                st.monitor2Serial || st.eloSerial || st.speakersSerial
+            );
+        }
+
+        function getFilledCount(st) {
+            let count = 0;
+            if (st.cpuSerial) count++;
+            if (st.cpuIp) count++;
+            if (st.monitor1Serial) count++;
+            if (st.monitor2Serial) count++;
+            if (st.eloSerial) count++;
+            if (st.speakersSerial) count++;
+            return count;
+        }
+
+        function persistStations() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(stationsData));
+        }
+
+        let stationsData = loadStations();
+        persistStations();
+
         let currentEditingId = null;
+        let currentTooltipId = null;
+        let tooltipHideTimer = null;
         let currentZoom = 1;
 
         function initApp() {
-            // Ajustar zoom inicial si es pantalla de celular
             if (window.innerWidth < 768) {
                 currentZoom = Math.max(0.55, (window.innerWidth - 24) / 1120);
                 applyZoom();
@@ -409,7 +598,6 @@
             updateCounters();
         }
 
-        // Control de Zoom para pantalla táctil
         function changeZoom(delta) {
             currentZoom = Math.min(2.2, Math.max(0.45, currentZoom + delta));
             applyZoom();
@@ -431,7 +619,6 @@
             scaler.style.height = `${780 * currentZoom}px`;
         }
 
-        // Alternar pestañas en celular (Mapa vs Lista)
         function switchMobileTab(tab) {
             const viewMap = document.getElementById('view-map');
             const viewList = document.getElementById('view-list');
@@ -442,14 +629,13 @@
                 viewMap.classList.remove('hidden');
                 viewList.classList.add('hidden');
                 viewList.classList.remove('flex');
-                
                 btnMap.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-blue-700 font-bold text-xs rounded-lg bg-blue-50/70";
                 btnList.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-slate-500 font-medium text-xs rounded-lg";
             } else {
+                hideTooltip();
                 viewMap.classList.add('hidden');
                 viewList.classList.remove('hidden');
                 viewList.classList.add('flex');
-
                 btnList.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-blue-700 font-bold text-xs rounded-lg bg-blue-50/70";
                 btnMap.className = "flex-1 py-1.5 flex flex-col items-center justify-center text-slate-500 font-medium text-xs rounded-lg";
             }
@@ -460,140 +646,297 @@
             menu.classList.toggle('hidden');
         }
 
-        // Cerrar menú desplegable si se toca fuera
         document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('actions-menu-wrapper');
             const menu = document.getElementById('actions-dropdown');
-            if (!menu.contains(e.target) && !e.target.closest('button[onclick="toggleActionsMenu()"]')) {
+            if (wrapper && menu && !wrapper.contains(e.target)) {
                 menu.classList.add('hidden');
+            }
+
+            const tooltip = document.getElementById('interactive-tooltip');
+            if (tooltip && !tooltip.classList.contains('hidden')) {
+                if (!tooltip.contains(e.target) && !e.target.closest('.node-btn')) {
+                    hideTooltip();
+                }
             }
         });
 
         // =========================================================================
-        // 3. RENDERIZADO DEL MAPA Y LISTA
+        // 3. TOOLTIP INTERACTIVO EN EL CROQUIS
+        // =========================================================================
+        function showInteractiveTooltip(id, anchorEl) {
+            cancelHideTooltip();
+            const pos = positionsData.find(p => p.id === id);
+            if (!pos) return;
+
+            currentTooltipId = id;
+            const st = normalizeStation(stationsData[String(id)]);
+            const filled = getFilledCount(st);
+
+            const tooltip = document.getElementById('interactive-tooltip');
+            document.getElementById('tt-badge').textContent = `#${String(id).padStart(2, '0')}`;
+            document.getElementById('tt-area').textContent = pos.area;
+
+            const compEl = document.getElementById('tt-completion');
+            compEl.textContent = `${filled}/6 equipos`;
+            compEl.className = filled === 6
+                ? "text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700"
+                : filled > 0
+                    ? "text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700"
+                    : "text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700";
+
+            const rows = [
+                { label: "CPU", val: st.cpuSerial, icon: "fa-desktop" },
+                { label: "IP", val: st.cpuIp, icon: "fa-network-wired" },
+                { label: "Mon. 1", val: st.monitor1Serial, icon: "fa-tv" },
+                { label: "Mon. 2", val: st.monitor2Serial, icon: "fa-tv" },
+                { label: "Elo", val: st.eloSerial, icon: "fa-tablet-alt" },
+                { label: "Bocinas", val: st.speakersSerial, icon: "fa-volume-up" }
+            ];
+
+            document.getElementById('tt-rows').innerHTML = rows.map(r => `
+                <div class="flex items-center justify-between gap-2 bg-slate-800/80 px-2 py-1 rounded">
+                    <span class="text-slate-400 flex items-center gap-1.5 shrink-0">
+                        <i class="fas ${r.icon} text-[10px] text-blue-400 w-3"></i>${r.label}:
+                    </span>
+                    <span class="${r.val ? 'text-white font-semibold truncate' : 'text-slate-500 italic'}" title="${r.val || 'Sin registrar'}">
+                        ${r.val || 'Pendiente'}
+                    </span>
+                </div>
+            `).join('');
+
+            tooltip.classList.remove('hidden');
+
+            // Posicionar evitando salirse de la pantalla
+            const rect = anchorEl.getBoundingClientRect();
+            const ttWidth = 288; // w-72
+            const ttHeight = tooltip.offsetHeight || 250;
+
+            let left = rect.right + 10;
+            if (left + ttWidth > window.innerWidth - 12) {
+                left = rect.left - ttWidth - 10;
+            }
+            if (left < 12) {
+                left = Math.max(12, (window.innerWidth - ttWidth) / 2);
+            }
+
+            let top = rect.top - 20;
+            if (top + ttHeight > window.innerHeight - 64) {
+                top = window.innerHeight - ttHeight - 68;
+            }
+            if (top < 64) {
+                top = 64;
+            }
+
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+        }
+
+        function scheduleHideTooltip() {
+            cancelHideTooltip();
+            tooltipHideTimer = setTimeout(() => {
+                hideTooltip();
+            }, 220);
+        }
+
+        function cancelHideTooltip() {
+            if (tooltipHideTimer) {
+                clearTimeout(tooltipHideTimer);
+                tooltipHideTimer = null;
+            }
+        }
+
+        function hideTooltip() {
+            const tooltip = document.getElementById('interactive-tooltip');
+            if (tooltip) tooltip.classList.add('hidden');
+            currentTooltipId = null;
+        }
+
+        function editFromTooltip() {
+            if (currentTooltipId !== null) {
+                const targetId = currentTooltipId;
+                hideTooltip();
+                openModal(targetId);
+            }
+        }
+
+        function copyTooltipSummary() {
+            if (currentTooltipId === null) return;
+            const pos = positionsData.find(p => p.id === currentTooltipId);
+            const st = normalizeStation(stationsData[String(currentTooltipId)]);
+            const summary = [
+                `Puesto #${pos.id} (${pos.area})`,
+                `CPU: ${st.cpuSerial || 'N/A'} | IP: ${st.cpuIp || 'N/A'}`,
+                `Monitor 1: ${st.monitor1Serial || 'N/A'} | Monitor 2: ${st.monitor2Serial || 'N/A'}`,
+                `Elo: ${st.eloSerial || 'N/A'} | Bocinas: ${st.speakersSerial || 'N/A'}`
+            ].join('\n');
+
+            navigator.clipboard?.writeText(summary).then(() => {
+                showToast(`Ficha del puesto #${pos.id} copiada`);
+            }).catch(() => {
+                showToast("No se pudo copiar al portapapeles");
+            });
+        }
+
+        // =========================================================================
+        // 4. RENDERIZADO DE NODOS, LISTA Y CONTADORES
         // =========================================================================
         function renderMapNodes() {
             const container = document.getElementById('nodes-container');
             container.innerHTML = '';
 
             positionsData.forEach(pos => {
-                const serial = savedSerials[pos.id];
-                const isRegistered = Boolean(serial && serial.trim() !== '');
+                const st = normalizeStation(stationsData[String(pos.id)]);
+                const filled = getFilledCount(st);
+
+                let colorClass = 'bg-orange-500 hover:bg-orange-600 ring-orange-200';
+                if (filled === 6) {
+                    colorClass = 'bg-emerald-500 hover:bg-emerald-600 ring-emerald-200';
+                } else if (filled > 0) {
+                    colorClass = 'bg-amber-500 hover:bg-amber-600 ring-amber-200';
+                }
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
+                btn.id = `node-${pos.id}`;
+                btn.className = `node-btn absolute w-6 h-6 rounded-full text-white font-bold text-[10px] flex items-center justify-center shadow ring-2 ${colorClass}`;
                 btn.style.left = `${pos.x}px`;
                 btn.style.top = `${pos.y}px`;
-                btn.onclick = () => openModal(pos.id);
-                
-                btn.title = isRegistered 
-                    ? `Puesto #${pos.id} (${pos.area}) - Serie: ${serial}` 
-                    : `Puesto #${pos.id} (${pos.area}) - Sin asignar`;
-
-                // Botones ligeramente más amplios (w-7 h-7) para facilitar toque con dedo
-                btn.className = `node-btn absolute w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white border-2 border-white shadow-md cursor-pointer ${
-                    isRegistered 
-                        ? 'bg-emerald-500 ring-2 ring-emerald-200' 
-                        : 'bg-orange-500'
-                }`;
-
                 btn.textContent = pos.id;
+
+                btn.addEventListener('mouseenter', () => showInteractiveTooltip(pos.id, btn));
+                btn.addEventListener('mouseleave', () => scheduleHideTooltip());
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    hideTooltip();
+                    openModal(pos.id);
+                });
+
                 container.appendChild(btn);
             });
         }
 
         function renderSidebarList() {
             const listContainer = document.getElementById('serial-list');
-            const query = document.getElementById('search-input').value.toLowerCase().trim();
-            const statusFilter = document.getElementById('filter-status').value;
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const filter = document.getElementById('filter-status').value;
+
             listContainer.innerHTML = '';
 
             const filtered = positionsData.filter(pos => {
-                const serial = (savedSerials[pos.id] || '').toLowerCase();
-                const isReg = Boolean(serial !== '');
-                
-                if (statusFilter === 'registered' && !isReg) return false;
-                if (statusFilter === 'pending' && isReg) return false;
+                const st = normalizeStation(stationsData[String(pos.id)]);
+                const filled = getFilledCount(st);
+                const hasAny = filled > 0;
 
-                return pos.id.toString().includes(query) || 
-                       serial.includes(query) || 
-                       pos.area.toLowerCase().includes(query);
+                if (filter === 'registered' && !hasAny) return false;
+                if (filter === 'complete' && filled !== 6) return false;
+                if (filter === 'pending' && hasAny) return false;
+
+                if (!query) return true;
+                return (
+                    String(pos.id).includes(query) ||
+                    pos.area.toLowerCase().includes(query) ||
+                    st.cpuSerial.toLowerCase().includes(query) ||
+                    st.cpuIp.toLowerCase().includes(query) ||
+                    st.monitor1Serial.toLowerCase().includes(query) ||
+                    st.monitor2Serial.toLowerCase().includes(query) ||
+                    st.eloSerial.toLowerCase().includes(query) ||
+                    st.speakersSerial.toLowerCase().includes(query)
+                );
             });
 
             if (filtered.length === 0) {
-                listContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-10">No hay posiciones con ese filtro.</p>`;
+                listContainer.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No se encontraron puestos</div>`;
                 return;
             }
 
             filtered.forEach(pos => {
-                const serial = savedSerials[pos.id];
-                const isRegistered = Boolean(serial && serial.trim() !== '');
+                const st = normalizeStation(stationsData[String(pos.id)]);
+                const filled = getFilledCount(st);
+
+                let badgeClass = 'bg-orange-100 text-orange-700';
+                let statusLabel = 'Sin registro';
+                if (filled === 6) {
+                    badgeClass = 'bg-emerald-100 text-emerald-700';
+                    statusLabel = 'Completo (6/6)';
+                } else if (filled > 0) {
+                    badgeClass = 'bg-amber-100 text-amber-800';
+                    statusLabel = `${filled}/6 equipos`;
+                }
 
                 const item = document.createElement('div');
+                item.className = "p-2.5 rounded-lg hover:bg-slate-50 active:bg-blue-50 cursor-pointer flex items-center justify-between transition gap-2";
                 item.onclick = () => openModal(pos.id);
-                item.className = `p-3 md:p-2.5 rounded-xl border cursor-pointer active:scale-[0.99] transition flex items-center justify-between ${
-                    isRegistered 
-                        ? 'bg-emerald-50/70 border-emerald-200' 
-                        : 'bg-white border-slate-200/80'
-                }`;
+
+                const detailLine = st.cpuSerial
+                    ? `CPU: ${st.cpuSerial}${st.cpuIp ? ' · ' + st.cpuIp : ''}`
+                    : (st.cpuIp ? `IP: ${st.cpuIp}` : 'Toca para capturar equipos');
 
                 item.innerHTML = `
-                    <div class="flex items-center gap-3 overflow-hidden">
-                        <span class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white ${
-                            isRegistered ? 'bg-emerald-500' : 'bg-orange-400'
-                        }">${pos.id}</span>
-                        <div class="truncate">
-                            <div class="text-xs font-bold text-slate-800 truncate">
-                                ${isRegistered ? `<span class="font-mono text-emerald-800 text-sm md:text-xs">${serial}</span>` : '<span class="text-slate-400 font-normal italic">Tocar para asignar serie</span>'}
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-full ${badgeClass} font-bold text-xs flex items-center justify-center shrink-0">
+                            ${pos.id}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-700 truncate">Puesto #${pos.id} <span class="font-normal text-slate-400">· ${pos.area}</span></div>
+                            <div class="text-[11px] font-mono ${filled > 0 ? 'text-slate-700' : 'text-slate-400 italic'} truncate">
+                                ${detailLine}
                             </div>
-                            <div class="text-[11px] text-slate-500">${pos.area}</div>
                         </div>
                     </div>
-                    <i class="fas fa-chevron-right text-xs text-slate-300 ml-2"></i>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${badgeClass} shrink-0">
+                        ${statusLabel}
+                    </span>
                 `;
                 listContainer.appendChild(item);
             });
         }
 
         function updateCounters() {
-            const registeredCount = Object.values(savedSerials).filter(s => s && s.trim() !== '').length;
-            const pendingCount = positionsData.length - registeredCount;
-
-            document.getElementById('count-registered').textContent = registeredCount;
-            document.getElementById('count-pending').textContent = pendingCount;
+            const registered = positionsData.filter(p => hasAnyStationData(normalizeStation(stationsData[String(p.id)]))).length;
+            const pending = positionsData.length - registered;
+            document.getElementById('count-registered').textContent = registered;
+            document.getElementById('count-pending').textContent = pending;
         }
 
         // =========================================================================
-        // 4. LÓGICA DEL MODAL Y GUARDADO
+        // 5. MODAL DE CAPTURA POR PUESTO
         // =========================================================================
         function openModal(id) {
+            const pos = positionsData.find(p => p.id === id);
+            if (!pos) return;
+
             currentEditingId = id;
-            const posInfo = positionsData.find(p => p.id === id);
-            const existingSerial = savedSerials[id] || '';
+            const st = normalizeStation(stationsData[String(id)]);
+            const filled = getFilledCount(st);
 
-            document.getElementById('modal-pos-title').textContent = id;
-            document.getElementById('modal-area-title').textContent = `Nomenclatura: ${posInfo.area}`;
-            
+            document.getElementById('modal-pos-title').textContent = pos.id;
+            document.getElementById('modal-area-title').textContent = pos.area;
+
             const badge = document.getElementById('modal-badge');
-            badge.textContent = id.toString().padStart(2, '0');
-            badge.className = `text-white font-bold text-base px-3 py-0.5 rounded-full shadow ${
-                existingSerial ? 'bg-emerald-500' : 'bg-orange-500'
-            }`;
+            badge.textContent = String(pos.id).padStart(2, '0');
+            badge.className = filled === 6
+                ? "bg-emerald-500 text-white font-bold text-base px-3 py-0.5 rounded-full shadow"
+                : filled > 0
+                    ? "bg-amber-500 text-white font-bold text-base px-3 py-0.5 rounded-full shadow"
+                    : "bg-orange-500 text-white font-bold text-base px-3 py-0.5 rounded-full shadow";
 
-            const input = document.getElementById('serial-input');
-            input.value = existingSerial;
-
-            const copyBtn = document.getElementById('copy-btn');
-            if (existingSerial) {
-                copyBtn.classList.remove('hidden');
-            } else {
-                copyBtn.classList.add('hidden');
-            }
+            document.getElementById('cpu-serial-input').value = st.cpuSerial;
+            document.getElementById('cpu-ip-input').value = st.cpuIp;
+            document.getElementById('monitor1-serial-input').value = st.monitor1Serial;
+            document.getElementById('monitor2-serial-input').value = st.monitor2Serial;
+            document.getElementById('elo-serial-input').value = st.eloSerial;
+            document.getElementById('speakers-serial-input').value = st.speakersSerial;
 
             const modal = document.getElementById('cpu-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            
-            setTimeout(() => input.focus(), 100);
+
+            setTimeout(() => {
+                const cpuInput = document.getElementById('cpu-serial-input');
+                cpuInput.focus();
+                cpuInput.select();
+            }, 80);
         }
 
         function closeModal() {
@@ -603,127 +946,208 @@
             currentEditingId = null;
         }
 
-        function saveSerial(event, goToNext = false) {
+        function clearStationFields() {
+            document.getElementById('cpu-serial-input').value = '';
+            document.getElementById('cpu-ip-input').value = '';
+            document.getElementById('monitor1-serial-input').value = '';
+            document.getElementById('monitor2-serial-input').value = '';
+            document.getElementById('elo-serial-input').value = '';
+            document.getElementById('speakers-serial-input').value = '';
+            document.getElementById('cpu-serial-input').focus();
+        }
+
+        function isValidIPv4(ip) {
+            if (!ip) return true;
+            const parts = ip.split('.');
+            if (parts.length !== 4) return false;
+            return parts.every(p => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+        }
+
+        function saveStationData(event, goToNext) {
             if (event) event.preventDefault();
-            if (!currentEditingId) return;
+            if (currentEditingId === null) return;
 
-            const rawValue = document.getElementById('serial-input').value.trim().toUpperCase();
-            const savedId = currentEditingId;
-
-            if (rawValue === '') {
-                delete savedSerials[savedId];
-                showToast(`Puesto #${savedId} liberado`);
-            } else {
-                savedSerials[savedId] = rawValue;
-                showToast(`Guardado: Puesto #${savedId}`);
+            const ipVal = document.getElementById('cpu-ip-input').value.trim();
+            if (!isValidIPv4(ipVal)) {
+                showToast("Formato de IP inválido (ej. 192.168.1.50)", true);
+                document.getElementById('cpu-ip-input').focus();
+                return;
             }
 
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSerials));
-            
+            const stationObj = normalizeStation({
+                cpuSerial: document.getElementById('cpu-serial-input').value,
+                cpuIp: ipVal,
+                monitor1Serial: document.getElementById('monitor1-serial-input').value,
+                monitor2Serial: document.getElementById('monitor2-serial-input').value,
+                eloSerial: document.getElementById('elo-serial-input').value,
+                speakersSerial: document.getElementById('speakers-serial-input').value
+            });
+
+            if (hasAnyStationData(stationObj)) {
+                stationsData[String(currentEditingId)] = stationObj;
+                showToast(`Puesto #${currentEditingId} guardado (${getFilledCount(stationObj)}/6)`);
+            } else {
+                delete stationsData[String(currentEditingId)];
+                showToast(`Puesto #${currentEditingId} limpiado`);
+            }
+
+            persistStations();
             renderMapNodes();
             renderSidebarList();
             updateCounters();
 
-            if (goToNext && savedId < positionsData.length) {
-                openModal(savedId + 1);
+            if (goToNext) {
+                const nextId = currentEditingId < positionsData.length ? currentEditingId + 1 : 1;
+                openModal(nextId);
             } else {
                 closeModal();
             }
         }
 
-        function copySerial() {
-            const val = document.getElementById('serial-input').value;
-            if (!val) return;
-            navigator.clipboard.writeText(val);
-            showToast('Serie copiada');
-        }
-
-        function clearAllData() {
-            if (confirm('¿Borrar TODOS los números de serie guardados en este dispositivo?')) {
-                savedSerials = {};
-                localStorage.removeItem(STORAGE_KEY);
-                renderMapNodes();
-                renderSidebarList();
-                updateCounters();
-                showToast('Registros eliminados');
+        function copyField(inputId, label) {
+            const val = document.getElementById(inputId).value.trim();
+            if (!val) {
+                showToast(`No hay ${label} para copiar`, true);
+                return;
             }
+            navigator.clipboard?.writeText(val).then(() => {
+                showToast(`${label} copiado: ${val}`);
+            });
         }
 
         // =========================================================================
-        // 5. EXPORTACIÓN A EXCEL (CSV) Y RESPALDO JSON ENTRE DISPOSITIVOS
+        // 6. EXPORTACIÓN (CSV / JSON) Y RESPALDO
         // =========================================================================
+        function escapeCSV(val) {
+            const str = String(val ?? "");
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+
         function exportToCSV() {
-            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
-            csvContent += "Posicion,Area_Nomenclatura,Numero_Serie_CPU,Estado\n";
+            const headers = [
+                "Puesto",
+                "Area",
+                "Serie_CPU",
+                "IP_CPU",
+                "Serie_Monitor_1",
+                "Serie_Monitor_2",
+                "Serie_Elo",
+                "Serie_Bocinas",
+                "Estado"
+            ];
+            const rows = [headers.map(escapeCSV).join(",")];
 
             positionsData.forEach(pos => {
-                const serial = savedSerials[pos.id] || "";
-                const status = serial ? "Registrado" : "Pendiente";
-                csvContent += `${pos.id},"${pos.area}","${serial}",${status}\n`;
+                const st = normalizeStation(stationsData[String(pos.id)]);
+                const filled = getFilledCount(st);
+                const status = filled === 6 ? "Completo" : filled > 0 ? "Parcial" : "Pendiente";
+
+                rows.push([
+                    pos.id,
+                    pos.area,
+                    st.cpuSerial,
+                    st.cpuIp,
+                    st.monitor1Serial,
+                    st.monitor2Serial,
+                    st.eloSerial,
+                    st.speakersSerial,
+                    status
+                ].map(escapeCSV).join(","));
             });
 
-            const encodedUri = encodeURI(csvContent);
-            const link = document.createElement("a");
+            const csvContent = "\uFEFF" + rows.join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
             const dateStr = new Date().toISOString().slice(0, 10);
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Inventario_CPUs_C5i_${dateStr}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            showToast('Excel (CSV) descargado');
+            a.href = url;
+            a.download = `Inventario_C5i_SeguriTech_${dateStr}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Archivo CSV descargado");
         }
 
         function exportBackupJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(savedSerials, null, 2));
-            const link = document.createElement("a");
+            const payload = {
+                sistema: "Cabina CPUs C5i | SeguriTech",
+                fechaExportacion: new Date().toISOString(),
+                puestos: stationsData
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
             const dateStr = new Date().toISOString().slice(0, 10);
-            link.setAttribute("href", dataStr);
-            link.setAttribute("download", `Respaldo_C5i_${dateStr}.json`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showToast('Respaldo JSON descargado');
+            a.href = url;
+            a.download = `Respaldo_C5i_${dateStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Respaldo JSON guardado");
         }
 
         function importBackupJSON(event) {
-            const file = event.target.files[0];
+            const file = event.target.files?.[0];
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = (e) => {
                 try {
-                    const imported = JSON.parse(e.target.result);
-                    if (typeof imported === 'object' && imported !== null) {
-                        savedSerials = { ...savedSerials, ...imported };
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSerials));
-                        renderMapNodes();
-                        renderSidebarList();
-                        updateCounters();
-                        showToast('Datos cargados correctamente');
-                    }
+                    const parsed = JSON.parse(e.target.result);
+                    const sourceObj = parsed.puestos && typeof parsed.puestos === "object" ? parsed.puestos : parsed;
+                    const imported = {};
+                    Object.keys(sourceObj || {}).forEach(k => {
+                        const norm = normalizeStation(sourceObj[k]);
+                        if (hasAnyStationData(norm)) imported[String(k)] = norm;
+                    });
+                    stationsData = imported;
+                    persistStations();
+                    renderMapNodes();
+                    renderSidebarList();
+                    updateCounters();
+                    showToast("Respaldo cargado correctamente");
                 } catch (err) {
-                    alert('El archivo seleccionado no es un respaldo válido.');
+                    showToast("Archivo JSON no válido", true);
                 }
             };
             reader.readAsText(file);
-            event.target.value = '';
+            event.target.value = "";
         }
 
-        function showToast(message) {
+        function clearAllData() {
+            if (!confirm("¿Seguro que deseas borrar todos los registros de los 141 puestos?")) return;
+            stationsData = {};
+            persistStations();
+            renderMapNodes();
+            renderSidebarList();
+            updateCounters();
+            showToast("Todos los registros fueron eliminados");
+        }
+
+        function showToast(message, isError = false) {
             const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = message;
+            const msg = document.getElementById('toast-msg');
+            const icon = toast.querySelector('i');
+
+            msg.textContent = message;
+            icon.className = isError ? "fas fa-exclamation-circle text-amber-400" : "fas fa-check-circle text-emerald-400";
+
             toast.classList.remove('-translate-y-24', 'opacity-0');
-            setTimeout(() => {
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
                 toast.classList.add('-translate-y-24', 'opacity-0');
-            }, 2200);
+            }, 2400);
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Escape') {
+                closeModal();
+                hideTooltip();
+            }
         });
 
-        initApp();
+        window.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
 </html>
